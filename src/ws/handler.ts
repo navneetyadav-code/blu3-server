@@ -251,7 +251,7 @@ async function advanceFromTrackEnd(roomCode: string, expected: AdvanceExpectatio
 }
 
 export type WSMessage =
-  | { type: "clock_sync"; serverTime: number }
+  | { type: "clock_sync"; serverTime: number; clientTime?: number }
   | { type: "play"; videoId: string; source: string; seekTo: number; serverTime: number; anchorServerTime: number; startedAt: number; id?: string; trackName?: string; artistName?: string; image?: string; duration_ms?: number; recentTracks?: any[] }
   | { type: "pause"; serverTime: number; anchorServerTime: number; positionSec: number }
   | { type: "seek"; seekTo: number; serverTime: number; anchorServerTime: number };
@@ -485,7 +485,10 @@ export async function handleWS(ws: any, url: URL) {
             ws.send(JSON.stringify({
               type: "clock_sync",
               serverTime: Date.now(),
-            }));
+              ...(typeof msg.clientTime === "number"
+                ? { clientTime: msg.clientTime }
+                : {}),
+            } satisfies Extract<WSMessage, { type: "clock_sync" }>));
             break;
           }
           case "chat:send": {

@@ -44,24 +44,36 @@ export const auth = betterAuth({
       path: "/",
     },
   },
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: true,
+  },
   socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    },
-    discord: {
-      clientId: process.env.DISCORD_CLIENT_ID!,
-      clientSecret: process.env.DISCORD_SECRET!,
-      scope: ["identify", "email"],
-      mapProfileToUser: (profile) => ({
-        id: profile.id,
-        name: profile.global_name || profile.username,
-        email: profile.email ?? `${profile.id}@discord.local`,
-        image: profile.avatar
-          ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
-          : undefined,
-      }),
-    },
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {}),
+    ...(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_SECRET
+      ? {
+          discord: {
+            clientId: process.env.DISCORD_CLIENT_ID,
+            clientSecret: process.env.DISCORD_SECRET,
+            scope: ["identify", "email"],
+            mapProfileToUser: (profile) => ({
+              id: profile.id,
+              name: profile.global_name || profile.username,
+              email: profile.email ?? `${profile.id}@discord.local`,
+              image: profile.avatar
+                ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
+                : undefined,
+            }),
+          },
+        }
+      : {}),
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7,

@@ -15,6 +15,7 @@ export const users = pgTable("user", {
   name: text("name").notNull(),
   image: text("image"),
   role: text("role").notNull().default("user"),
+  isAnonymous: boolean("is_anonymous").default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

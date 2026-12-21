@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { dash } from "@better-auth/infra";
+import { anonymous } from "better-auth/plugins";
 import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
 
@@ -27,7 +28,14 @@ export const auth = betterAuth({
       verification: schema.verifications,
     },
   }),
-  plugins: [dash()],
+  plugins: [
+    dash(),
+    anonymous({
+      emailDomainName: "guest.together-nav.duckdns.org",
+      generateName: () =>
+        `Guest-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    }),
+  ],
   account: {
     storeStateStrategy: "cookie",
     accountLinking: {

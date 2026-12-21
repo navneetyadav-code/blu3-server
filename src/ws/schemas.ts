@@ -28,7 +28,10 @@ const queueTrackSchema = z.object({
 });
 
 export const incomingMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("clock_sync_request") }),
+  z.object({
+    type: z.literal("clock_sync_request"),
+    clientTime: optionalTimestamp,
+  }),
   z.object({
     type: z.literal("chat:send"),
     text: z.string().trim().min(1).max(MAX_TEXT_LENGTH),

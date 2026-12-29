@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { dash } from "@better-auth/infra";
-import { anonymous } from "better-auth/plugins";
+import { anonymous, bearer } from "better-auth/plugins";
 import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
 
@@ -30,6 +30,9 @@ export const auth = betterAuth({
   }),
   plugins: [
     dash(),
+    // EkSur app login: session token via Authorization: Bearer header.
+    // Web cookie login is unchanged.
+    bearer({ requireSignature: true }),
     anonymous({
       emailDomainName: "guest.together-nav.duckdns.org",
       generateName: () =>

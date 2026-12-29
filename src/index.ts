@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import roomsRoute from "./routes/rooms.js";
 import playlistsRoute from "./routes/playlists.js";
 import tasteRoute from "./routes/taste.js";
+import lyricsRoute from "./routes/lyrics.js";
 
 import { handleWS } from "./ws/handler.js";
 import { issueWsTicket } from "./lib/tickets.js";
@@ -159,6 +160,7 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 app.route("/api/rooms", roomsRoute);
 app.route("/api/playlists", playlistsRoute);
 app.route("/api/taste", tasteRoute);
+app.route("/api/lyrics", lyricsRoute);
 
 // POST /api/ws-ticket — exchange the session cookie for a short-lived,
 // single-use ticket. Browsers cannot set an Authorization header on a

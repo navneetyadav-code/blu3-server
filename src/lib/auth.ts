@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { dash } from "@better-auth/infra";
+import { anonymous } from "better-auth/plugins";
 import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
 
@@ -27,7 +28,14 @@ export const auth = betterAuth({
       verification: schema.verifications,
     },
   }),
-  plugins: [dash()],
+  plugins: [
+    dash(),
+    anonymous({
+      emailDomainName: "guest.together-nav.duckdns.org",
+      generateName: () =>
+        `Guest-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    }),
+  ],
   account: {
     storeStateStrategy: "cookie",
     accountLinking: {
@@ -44,24 +52,36 @@ export const auth = betterAuth({
       path: "/",
     },
   },
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: true,
+  },
   socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    },
-    discord: {
-      clientId: process.env.DISCORD_CLIENT_ID!,
-      clientSecret: process.env.DISCORD_SECRET!,
-      scope: ["identify", "email"],
-      mapProfileToUser: (profile) => ({
-        id: profile.id,
-        name: profile.global_name || profile.username,
-        email: profile.email ?? `${profile.id}@discord.local`,
-        image: profile.avatar
-          ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
-          : undefined,
-      }),
-    },
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {}),
+    ...(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_SECRET
+      ? {
+          discord: {
+            clientId: process.env.DISCORD_CLIENT_ID,
+            clientSecret: process.env.DISCORD_SECRET,
+            scope: ["identify", "email"],
+            mapProfileToUser: (profile) => ({
+              id: profile.id,
+              name: profile.global_name || profile.username,
+              email: profile.email ?? `${profile.id}@discord.local`,
+              image: profile.avatar
+                ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
+                : undefined,
+            }),
+          },
+        }
+      : {}),
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7,

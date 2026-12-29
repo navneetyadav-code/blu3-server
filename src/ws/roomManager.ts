@@ -23,6 +23,10 @@ export interface ChatMessage {
   avatar?: string;
   text: string;
   ts: number;
+  kind?: "text" | "voice";
+  audio?: string;
+  durationSec?: number;
+  replyTo?: { id: string; name: string; text: string };
 }
 
 export interface PlaybackState {
@@ -179,6 +183,18 @@ export class RoomManager {
     await this.store.setQueue(code, filtered);
   }
 
+  async reorderQueue(code: string, trackIds: string[]): Promise<void> {
+    const q = await this.store.getQueue(code);
+    const byId = new Map(q.map((t) => [t.id, t]));
+    const listed = trackIds.map((id) => byId.get(id)).filter(Boolean) as QueueTrack[];
+    const listedIds = new Set(listed.map((t) => t.id));
+    let i = 0;
+    // Listed tracks fill only the slots they already occupied, so the
+    // currently playing (unlisted) track keeps its position.
+    const next = q.map((t) => (listedIds.has(t.id) ? listed[i++] : t));
+    await this.store.setQueue(code, next);
+  }
+
   async clearQueue(code: string): Promise<void> {
     await this.store.clearQueue(code);
   }
@@ -285,6 +301,9 @@ export async function moveQueueTrackToEnd(code: string, trackId: string) {
   await legacyManager.moveQueueTrackToEnd(code, trackId);
 }
 
+export async function reorderQueue(code: string, trackIds: string[]) {
+  await legacyManager.reorderQueue(code, trackIds);
+}
 export async function clearQueue(code: string) {
   await legacyManager.clearQueue(code);
 }

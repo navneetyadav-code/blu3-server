@@ -20,6 +20,7 @@ import {
   type QueueTrack,
   type PlaybackState,
   clearQueue,
+  reorderQueue,
   getPlayback,
   setPlayback,
   getTimeline,
@@ -251,7 +252,7 @@ async function advanceFromTrackEnd(roomCode: string, expected: AdvanceExpectatio
 }
 
 export type WSMessage =
-  | { type: "clock_sync"; serverTime: number }
+  | { type: "clock_sync"; serverTime: number; clientTime?: number }
   | { type: "play"; videoId: string; source: string; seekTo: number; serverTime: number; anchorServerTime: number; startedAt: number; id?: string; trackName?: string; artistName?: string; image?: string; duration_ms?: number; recentTracks?: any[] }
   | { type: "pause"; serverTime: number; anchorServerTime: number; positionSec: number }
   | { type: "seek"; seekTo: number; serverTime: number; anchorServerTime: number };
@@ -485,7 +486,10 @@ export async function handleWS(ws: any, url: URL) {
             ws.send(JSON.stringify({
               type: "clock_sync",
               serverTime: Date.now(),
-            }));
+              ...(typeof msg.clientTime === "number"
+                ? { clientTime: msg.clientTime }
+                : {}),
+            } satisfies Extract<WSMessage, { type: "clock_sync" }>));
             break;
           }
           case "chat:send": {
@@ -496,6 +500,29 @@ export async function handleWS(ws: any, url: URL) {
               avatar: user.image ?? undefined,
               text: msg.text.slice(0, 500),
               ts: serverNow,
+              kind: "text",
+              ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+            };
+            broadcast(roomCode, { type: "chat:message", message: chatMsg });
+            break;
+          }
+          case "chat:typing": {
+            broadcast(roomCode, { type: "chat:typing", userId: user.id, name: user.name, typing: msg.typing });
+            break;
+          }
+          case "chat:react": {
+            broadcast(roomCode, { type: "chat:reaction", messageId: msg.messageId, userId: user.id, emoji: msg.emoji });
+            break;
+          }
+          case "chat:read": {
+            broadcast(roomCode, { type: "chat:read", messageId: msg.messageId, userId: user.id });
+            break;
+          }
+          case "chat:voice": {
+            const chatMsg: ChatMessage = {
+              id: nanoid(), userId: user.id, name: user.name,
+              avatar: user.image ?? undefined, text: "", ts: serverNow,
+              kind: "voice", audio: msg.audio, durationSec: msg.durationSec,
             };
             broadcast(roomCode, { type: "chat:message", message: chatMsg });
             break;
@@ -783,6 +810,13 @@ export async function handleWS(ws: any, url: URL) {
           case "queue:cycle_current": {
             if (!canControlPlayback(roomCode, room.hostId, user.id, user.role)) return;
             await moveQueueTrackToEnd(roomCode, msg.trackId);
+            broadcast(roomCode, { type: "room:queue_update", queue: await getQueue(roomCode) });
+            scheduleQueueSync(dbRoom.id, roomCode);
+            break;
+          }
+          case "queue:reorder": {
+            if (!canControlPlayback(roomCode, room.hostId, user.id, user.role)) return;
+            await reorderQueue(roomCode, msg.trackIds);
             broadcast(roomCode, { type: "room:queue_update", queue: await getQueue(roomCode) });
             scheduleQueueSync(dbRoom.id, roomCode);
             break;

@@ -484,6 +484,52 @@ playlistsRoute.get("/", async (c) => {
   }
 });
 
+// POST /api/playlists — Create own playlist
+playlistsRoute.post("/", async (c) => {
+  const userId = c.get("userId");
+  const { name } = await c.req.json().catch(() => ({}));
+  if (!name?.trim()) return c.json({ error: "name is required" }, 400);
+  const [playlist] = await db
+    .insert(playlists)
+    .values({ userId, name: name.trim().slice(0, 80), isLiked: false })
+    .returning();
+  return c.json({ playlist }, 201);
+});
+
+// POST /api/playlists/:id/tracks — Add a track to own playlist
+playlistsRoute.post("/:id/tracks", async (c) => {
+  const userId = c.get("userId");
+  const playlistId = c.req.param("id");
+  const body = await c.req.json().catch(() => ({}));
+  const { videoId, trackName, artistName, image, durationMs } = body;
+  if (!videoId || !trackName) return c.json({ error: "videoId and trackName are required" }, 400);
+  const [playlist] = await db
+    .select()
+    .from(playlists)
+    .where(and(eq(playlists.id, playlistId), eq(playlists.userId, userId)))
+    .limit(1);
+  if (!playlist) return c.json({ error: "Playlist not found" }, 404);
+  const existing = await db
+    .select({ videoId: playlistTracks.videoId, position: playlistTracks.position })
+    .from(playlistTracks)
+    .where(eq(playlistTracks.playlistId, playlistId));
+  if (existing.some((t) => t.videoId === videoId)) return c.json({ ok: true, duplicate: true });
+  const position = existing.reduce((m, t) => Math.max(m, t.position), -1) + 1;
+  const [track] = await db
+    .insert(playlistTracks)
+    .values({
+      playlistId,
+      videoId,
+      trackName,
+      artistName: artistName || "",
+      image: image || "",
+      durationMs: durationMs || 0,
+      position,
+    })
+    .returning();
+  return c.json({ track }, 201);
+});
+
 // GET /api/playlists/liked/ids — Return array of videoIds in Liked Songs playlist for fast toggles
 playlistsRoute.get("/liked/ids", async (c) => {
   const userId = c.get("userId");

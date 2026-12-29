@@ -10,6 +10,7 @@ import * as schema from "./db/schema.js";
 import { eq } from "drizzle-orm";
 import roomsRoute from "./routes/rooms.js";
 import playlistsRoute from "./routes/playlists.js";
+import tasteRoute from "./routes/taste.js";
 
 import { handleWS } from "./ws/handler.js";
 import { issueWsTicket } from "./lib/tickets.js";
@@ -157,6 +158,7 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 
 app.route("/api/rooms", roomsRoute);
 app.route("/api/playlists", playlistsRoute);
+app.route("/api/taste", tasteRoute);
 
 // POST /api/ws-ticket — exchange the session cookie for a short-lived,
 // single-use ticket. Browsers cannot set an Authorization header on a
@@ -294,7 +296,12 @@ app.post("/api/resolve", async (c) => {
 
   const isNumericId = /^\d+$/.test(body.videoId);
   const isYouTubeId = /^[a-zA-Z0-9_-]{11}$/.test(body.videoId);
-  const preferYoutube = body.source === "youtube";
+  // Background playback needs a real audioUrl: always try the matched
+  // JioSaavn stream first, even for YouTube-sourced search results.
+  // (Previously source:"youtube" skipped JioSaavn; when YT audio
+  // extraction failed the client fell back to the hidden YT iframe,
+  // which pauses in background — e.g. Shararat (Dhurandhar).)
+  const preferYoutube = body.source === "youtube-exact";
 
   function cacheAndReturn(cdnUrl: string, resolvedSource: string) {
     audioCache.set(body.videoId!, { cdnUrl, fetchedAt: Date.now() });

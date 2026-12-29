@@ -5,6 +5,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -15,6 +16,7 @@ export const users = pgTable("user", {
   name: text("name").notNull(),
   image: text("image"),
   role: text("role").notNull().default("user"),
+  isAnonymous: boolean("is_anonymous").default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -168,3 +170,13 @@ export const playlistTracks = pgTable(
 
 export type Playlist = typeof playlists.$inferSelect;
 export type PlaylistTrack = typeof playlistTracks.$inferSelect;
+
+export const userTaste = pgTable("user_taste", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  data: jsonb("data").notNull().default({}),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type UserTaste = typeof userTaste.$inferSelect;

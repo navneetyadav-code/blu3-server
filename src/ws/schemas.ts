@@ -28,10 +28,22 @@ const queueTrackSchema = z.object({
 });
 
 export const incomingMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("clock_sync_request") }),
+  z.object({
+    type: z.literal("clock_sync_request"),
+    clientTime: optionalTimestamp,
+  }),
   z.object({
     type: z.literal("chat:send"),
     text: z.string().trim().min(1).max(MAX_TEXT_LENGTH),
+    replyTo: z.object({ id, name: z.string().max(MAX_NAME_LENGTH), text: z.string().max(MAX_TEXT_LENGTH) }).optional(),
+  }),
+  z.object({ type: z.literal("chat:typing"), typing: z.boolean() }),
+  z.object({ type: z.literal("chat:react"), messageId: id, emoji: z.string().min(1).max(16) }),
+  z.object({ type: z.literal("chat:read"), messageId: id }),
+  z.object({
+    type: z.literal("chat:voice"),
+    audio: z.string().startsWith("data:audio/").max(900_000),
+    durationSec: z.number().min(0).max(120),
   }),
   z.object({
     type: z.literal("playback:play"),
@@ -71,6 +83,7 @@ export const incomingMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("queue:remove"), trackId: id }),
   z.object({ type: z.literal("queue:cycle_current"), trackId: id }),
   z.object({ type: z.literal("queue:clear") }),
+  z.object({ type: z.literal("queue:reorder"), trackIds: z.array(id).max(100) }),
   z.object({
     type: z.literal("progress"),
     currentTime: positionSec,
